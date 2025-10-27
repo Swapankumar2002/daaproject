@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sorting Algorithm Visualizer</title>
+<style>
+  body {
+    font-family: "Poppins", sans-serif;
+    background: linear-gradient(135deg, #141e30, #243b55);
+    color: white;
+    margin: 0;
+    padding: 0;
+    text-align: center;
+  }
+
+  h1 {
+    margin: 20px 0;
+    text-shadow: 0 0 10px cyan;
+    font-size: 2em;
+  }
+
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: 10px;
+    background: rgba(255,255,255,0.1);
+    padding: 15px 20px;
+    border-radius: 15px;
+    width: 90%;
+    margin: 10px auto;
+  }
+
+  select, input, button {
+    padding: 8px 12px;
+    border: none;
+    border-radius: 8px;
+    font-size: 15px;
+    outline: none;
+  }
+
+  select, input[type="number"], input[type="text"] {
+    background: rgba(255,255,255,0.2);
+    color: white;
+    min-width: 100px;
+  }
+
+  button {
+    background: cyan;
+    color: black;
+    font-weight: bold;
+    cursor: pointer;
+    transition: 0.3s;
+  }
+
+  button:hover {
+    background: #00bcd4;
+    color: white;
+  }
+
+  .bar-container {
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    flex-wrap: nowrap;
+    margin-top: 30px;
+    height: 350px;
+    width: 90%;
+    background: rgba(255, 255, 255, 0.05);
+    border-radius: 15px;
+    padding: 15px;
+    overflow-x: auto;
+  }
+
+  .bar {
+    flex: 1;
+    margin: 0 3px;
+    background: cyan;
+    border-radius: 5px 5px 0 0;
+    transition: height 0.3s ease, background 0.3s ease;
+    position: relative;
+    text-align: center;
+  }
+
+  .bar span {
+    position: absolute;
+    top: -22px;
+    width: 100%;
+    font-size: 12px;
+    color: white;
+  }
+
+  .speed-control {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: white;
+  }
+
+  @media (max-width: 600px) {
+    .controls {
+      flex-direction: column;
+      gap: 8px;
+    }
+    h1 {
+      font-size: 1.5em;
+    }
+  }
+</style>
+</head>
+<body>
+
+<h1>Sorting Algorithm Visualizer</h1>
+
+<div class="controls">
+  <select id="algorithm">
+    <option value="bubble">Bubble Sort</option>
+    <option value="selection">Selection Sort</option>
+    <option value="insertion">Insertion Sort</option>
+    <option value="merge">Merge Sort</option>
+    <option value="quick">Quick Sort</option>
+    <option value="heap">Heap Sort</option>
+  </select>
+
+  <input type="text" id="userInput" placeholder="Enter numbers (e.g. 90,44,78)">
+  <input type="number" id="size" min="5" max="50" value="10">
+
+  <div class="speed-control">
+    <label>Speed:</label>
+    <input type="range" id="speed" min="50" max="1000" value="400">
+  </div>
+
+  <button onclick="generateArray()">Generate</button>
+  <button onclick="startSorting()">Start</button>
+  <button onclick="createAndStart()">Create & Start</button>
+</div>
+
+<div class="bar-container" id="barContainer"></div>
+
+<script>
+let array = [];
+let delay = 400;
+
+function generateArray() {
+  const userInput = document.getElementById("userInput").value.trim();
+  if (userInput) {
+    array = userInput.split(",").map(Number);
+  } else {
+    const size = document.getElementById('size').value;
+    array = Array.from({ length: size }, () => Math.floor(Math.random() * 100) + 5);
+  }
+  displayArray(array);
+}
+
+function displayArray(arr) {
+  const container = document.getElementById('barContainer');
+  container.innerHTML = '';
+  const max = Math.max(...arr);
+  const barWidth = Math.max(20, Math.floor(800 / arr.length));
+
+  arr.forEach(num => {
+    const bar = document.createElement('div');
+    bar.classList.add('bar');
+    bar.style.height = `${(num / max) * 300}px`;
+    bar.style.minWidth = `${barWidth}px`;
+    bar.innerHTML = `<span>${num}</span>`;
+    container.appendChild(bar);
+  });
+}
+
+async function startSorting() {
+  const algorithm = document.getElementById('algorithm').value;
+  delay = document.getElementById('speed').value;
+  if (array.length === 0) {
+    alert("Please generate or enter an array first!");
+    return;
+  }
+
+  const response = await fetch('/sort', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ array, algorithm })
+  });
+
+  const data = await response.json();
+  if (data.steps) await visualizeSteps(data.steps);
+}
+
+async function visualizeSteps(steps) {
+  for (const step of steps) {
+    displayArray(step);
+    await new Promise(r => setTimeout(r, delay));
+  }
+}
+
+async function createAndStart() {
+  generateArray();
+  await new Promise(r => setTimeout(r, 500));
+  startSorting();
+}
+
+window.onload = generateArray;
+</script>
+</body>
+</html>
